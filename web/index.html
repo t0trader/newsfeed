@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NewsFeed - 金融新闻</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+    --bg: #0d1117;
+    --bg-card: #161b22;
+    --bg-hover: #1c2333;
+    --bg-tab: #21262d;
+    --bg-tab-active: #388bfd22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --text-link: #58a6ff;
+    --accent: #388bfd;
+    --accent-dim: #388bfd44;
+    --red: #f85149;
+    --green: #3fb950;
+    --orange: #d29922;
+    --tag-macro: #da3633;
+    --tag-market: #1f6feb;
+    --tag-company: #238636;
+    --tag-futures: #d29922;
+    --tag-strategy: #8957e5;
+    --tag-all: #58a6ff;
+}
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ---- Toolbar / Tabs ---- */
+.toolbar {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    height: 48px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 4px;
+}
+.toolbar .logo {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 16px;
+    letter-spacing: 1px;
+}
+.toolbar .tabs {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+}
+.toolbar .tab {
+    padding: 6px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+.toolbar .tab:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+.toolbar .tab.active {
+    background: var(--bg-tab-active);
+    color: var(--accent);
+    font-weight: 600;
+}
+.toolbar .refresh-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-tab);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+}
+.toolbar .refresh-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+    border-color: var(--accent);
+}
+.toolbar .refresh-btn.spinning {
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* ---- News List ---- */
+.news-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+}
+.news-container::-webkit-scrollbar { width: 6px; }
+.news-container::-webkit-scrollbar-track { background: transparent; }
+.news-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.news-container::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+.news-card {
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+    animation: fadeIn 0.3s ease;
+}
+.news-card:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent-dim);
+    transform: translateX(2px);
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+.news-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+.news-title {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text);
+}
+.news-time {
+    font-size: 12px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+.news-summary {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.news-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--accent-dim);
+    color: var(--accent);
+}
+.tag.macro    { background: #da363333; color: var(--tag-macro); }
+.tag.market   { background: #1f6feb33; color: var(--tag-market); }
+.tag.company  { background: #23863633; color: var(--tag-company); }
+.tag.futures  { background: #d2992233; color: var(--tag-futures); }
+.tag.strategy { background: #8957e533; color: var(--tag-strategy); }
+
+.news-source {
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+/* ---- Status Bar ---- */
+.statusbar {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 16px;
+}
+.statusbar .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    margin-right: 4px;
+}
+.statusbar .status-dot.error { background: var(--red); }
+.statusbar .status-dot.loading { background: var(--orange); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+/* ---- Empty State ---- */
+.empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-dim);
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+.empty-state .title { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+.empty-state .desc { font-size: 14px; }
+
+/* ---- Loading ---- */
+.loading-indicator {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+}
+.loading-indicator .spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 12px;
+}
+</style>
+</head>
+<body>
+    <div class="toolbar">
+        <span class="logo">📰 NewsFeed</span>
+        <div class="tabs" id="tabs">
+            <button class="tab active" data-cat="all">全部</button>
+            <button class="tab" data-cat="macro">宏观</button>
+            <button class="tab" data-cat="market">市场</button>
+            <button class="tab" data-cat="company">公司</button>
+            <button class="tab" data-cat="futures">期货</button>
+            <button class="tab" data-cat="strategy">策略</button>
+        </div>
+        <button class="refresh-btn" id="refreshBtn" title="刷新">⟳</button>
+    </div>
+
+    <div class="news-container" id="newsContainer">
+        <div class="loading-indicator" id="loadingIndicator">
+            <div class="spinner"></div>
+            <div>正在抓取新闻...</div>
+        </div>
+    </div>
+
+    <div class="statusbar">
+        <span><span class="status-dot loading" id="statusDot"></span> <span id="statusText">初始化中...</span></span>
+        <span style="flex:1"></span>
+        <span id="newsCount">共 0 条</span>
+        <span id="lastUpdate"></span>
+    </div>
+
+<script>
+// ---- State ----
+let allNews = [];
+let currentCategory = 'all';
+const categoryMap = {
+    'all': -1, 'macro': 1, 'market': 2, 'company': 3, 'futures': 4, 'strategy': 5
+};
+
+// ---- DOM ----
+const tabs = document.getElementById('tabs');
+const container = document.getElementById('newsContainer');
+const loadingIndicator = document.getElementById('loadingIndicator');
+const refreshBtn = document.getElementById('refreshBtn');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const newsCount = document.getElementById('newsCount');
+const lastUpdate = document.getElementById('lastUpdate');
+
+// ---- Tab switching ----
+tabs.addEventListener('click', e => {
+    const btn = e.target.closest('.tab');
+    if (!btn) return;
+    tabs.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    currentCategory = btn.dataset.cat;
+    renderNews();
+});
+
+// ---- Refresh button ----
+refreshBtn.addEventListener('click', () => {
+    refreshBtn.classList.add('spinning');
+    postToCpp({ cmd: 'refresh' });
+    setTimeout(() => refreshBtn.classList.remove('spinning'), 1000);
+});
+
+// ---- C++ ↔ JS bridge ----
+function postToCpp(obj) {
+    if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage(JSON.stringify(obj));
+    }
+}
+
+// ---- Receive messages from C++ ----
+if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', e => {
+        const data = e.data;
+        if (Array.isArray(data)) {
+            data.forEach(handleMessage);
+        } else {
+            handleMessage(data);
+        }
+    });
+}
+
+function handleMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    switch (msg.type) {
+        case 'news':
+            handleNewsBatch(msg.items || []);
+            break;
+        case 'status':
+            updateStatus(msg.text, msg.level || 'info');
+            break;
+        case 'newsCount':
+            newsCount.textContent = '共 ' + msg.count + ' 条';
+            break;
+    }
+}
+
+function handleNewsBatch(items) {
+    if (!items || items.length === 0) return;
+    // 合并到 allNews，按 URL 去重
+    const urlSet = new Set(allNews.map(n => n.url));
+    for (const item of items) {
+        if (!urlSet.has(item.url)) {
+            allNews.push(item);
+            urlSet.add(item.url);
+        }
+    }
+    // 按时间降序
+    allNews.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+    // 隐藏 loading
+    if (loadingIndicator) loadingIndicator.style.display = 'none';
+
+    renderNews();
+    updateStatus('已更新', 'info');
+    lastUpdate.textContent = new Date().toLocaleTimeString('zh-CN');
+}
+
+function renderNews() {
+    const filtered = currentCategory === 'all'
+        ? allNews
+        : allNews.filter(n => n.cat === currentCategory);
+
+    newsCount.textContent = '共 ' + filtered.length + ' 条';
+
+    if (filtered.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="icon">📭</div>' +
+            '<div class="title">暂无新闻</div>' +
+            '<div class="desc">正在等待数据...</div></div>';
+        return;
+    }
+
+    // 使用 DocumentFragment 批量更新
+    const frag = document.createDocumentFragment();
+    for (const item of filtered) {
+        const card = createNewsCard(item);
+        frag.appendChild(card);
+    }
+    container.innerHTML = '';
+    container.appendChild(frag);
+}
+
+function createNewsCard(item) {
+    const card = document.createElement('div');
+    card.className = 'news-card';
+    card.onclick = () => {
+        if (item.url) postToCpp({ cmd: 'openUrl', url: item.url });
+    };
+
+    const catClass = item.cat || 'all';
+    const catLabel = {
+        'macro': '宏观', 'market': '市场', 'company': '公司',
+        'futures': '期货', 'strategy': '策略', 'all': '综合'
+    }[catClass] || '综合';
+
+    // 提取时间部分（HH:MM）
+    let timeStr = '';
+    if (item.time) {
+        const parts = item.time.split(' ');
+        if (parts.length > 1) {
+            const hm = parts[1].split(':');
+            timeStr = hm[0] + ':' + hm[1];
+        } else {
+            timeStr = item.time;
+        }
+    }
+
+    card.innerHTML =
+        '<div class="news-header">' +
+            '<div class="news-title">' + escapeHtml(item.title || '') + '</div>' +
+            '<div class="news-time">' + timeStr + '</div>' +
+        '</div>' +
+        (item.summary ? '<div class="news-summary">' + escapeHtml(item.summary) + '</div>' : '') +
+        '<div class="news-footer">' +
+            '<span class="tag ' + catClass + '">' + catLabel + '</span>' +
+            '<span class="news-source">' + escapeHtml(item.source || '') +
+                (item.media ? ' · ' + escapeHtml(item.media) : '') + '</span>' +
+        '</div>';
+
+    return card;
+}
+
+function updateStatus(text, level) {
+    statusText.textContent = text;
+    statusDot.className = 'status-dot';
+    if (level === 'error') statusDot.classList.add('error');
+    else if (level === 'loading') statusDot.classList.add('loading');
+}
+
+function escapeHtml(s) {
+    const div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+}
+
+// ---- Demo data (for testing without C++ bridge) ----
+function loadDemoData() {
+    const demoItems = [
+        { title: "央行宣布降准0.5个百分点 释放长期资金约1万亿元", summary: "中国人民银行决定于2026年6月15日下调金融机构存款准备金率0.5个百分点，释放长期资金约1万亿元，支持实体经济恢复发展。", url: "https://example.com/1", source: "东方财富", media: "新华社", time: "2026-06-10 14:30:00", ts: 1749539400, cat: "macro" },
+        { title: "沪深两市成交额突破1.5万亿 北向资金净买入超200亿", summary: "今日A股三大指数集体大涨，沪指涨2.3%站上3500点，深成指涨3.1%，创业板指涨3.8%。北向资金全天净买入超200亿元。", url: "https://example.com/2", source: "新浪财经", media: "第一财经", time: "2026-06-10 13:15:00", ts: 1749534900, cat: "market" },
+        { title: "宁德时代发布新一代固态电池 能量密度突破500Wh/kg", summary: "宁德时代在今日发布会上宣布，其新一代全固态电池已通过安全测试，能量密度达到520Wh/kg，预计2027年量产。", url: "https://example.com/3", source: "东方财富", media: "证券时报", time: "2026-06-10 11:45:00", ts: 1749527100, cat: "company" },
+        { title: "原油期货价格突破90美元 OPEC+延长减产协议", summary: "国际原油期货价格持续上涨，布伦特原油突破90美元/桶关口。OPEC+成员国同意将减产协议延长至2026年底。", url: "https://example.com/4", source: "新浪财经", media: "路透社", time: "2026-06-10 10:30:00", ts: 1749522600, cat: "futures" },
+        { title: "高盛上调中国GDP增速预测至5.8% 看好消费复苏", summary: "高盛最新研报将2026年中国GDP增速预测从5.2%上调至5.8%，认为消费复苏和制造业升级将成为主要增长动力。", url: "https://example.com/5", source: "东方财富", media: "高盛研报", time: "2026-06-10 09:00:00", ts: 1749517200, cat: "strategy" },
+    ];
+    handleNewsBatch(demoItems);
+}
+
+// 如果没有 C++ 桥接，加载演示数据
+if (!window.chrome || !window.chrome.webview) {
+    setTimeout(loadDemoData, 1500);
+}
+</script>
+</body>
+</html>
